@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Nouveau mot de passe Send a Plote</title></head>
+<body style="margin:0;padding:0;background:#FFF3E8;font-family:'Segoe UI',Helvetica,Arial,sans-serif;color:#24150B">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#FFF3E8;padding:32px 12px">
+  <tr><td align="center">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#FFFFFF;border-radius:24px;overflow:hidden">
+      <tr><td style="background:#24150B;padding:28px 32px 26px">
+        <table role="presentation" cellpadding="0" cellspacing="0"><tr>
+          <td style="width:40px;height:40px;background:#F26A0F;border-radius:12px;text-align:center;vertical-align:middle;font-size:22px;font-weight:900;color:#FFFFFF;line-height:40px">S</td>
+          <td style="padding-left:12px;font-size:19px;font-weight:800;color:#FFFFFF">Send a Plote</td>
+        </tr></table>
+        <div style="margin-top:26px;font-size:28px;line-height:1.15;font-weight:800;color:#FFFFFF">Mot de passe oublié ?</div>
+        <div style="margin-top:6px;font-size:15px;color:#FFC999">Pas de panique, on te remet en piste.</div>
+      </td></tr>
+      <tr><td style="padding:30px 32px 8px;font-size:15px;line-height:1.6">
+        Entre ce code dans l'appli, puis choisis ton nouveau mot de passe :
+      </td></tr>
+      <tr><td style="padding:10px 32px 6px">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:2px dashed #FFC999;border-radius:18px;background:#FFF9F4">
+          <tr><td style="padding:8px 0 0;text-align:center;font-size:11px;letter-spacing:3px;font-weight:800;color:#F26A0F">CODE DE RÉCUPÉRATION</td></tr>
+          <tr><td style="padding:6px 0 18px;text-align:center;font-family:Consolas,'Courier New',monospace;font-size:36px;letter-spacing:10px;font-weight:800;color:#24150B">{{ .Token }}</td></tr>
+        </table>
+      </td></tr>
+      <tr><td style="padding:16px 32px 28px;font-size:13px;line-height:1.6;color:#86725F">
+        Ce code expire dans 1 heure. Si ce n'est pas toi qui l'as demandé, ignore cet e-mail : ton mot de passe actuel reste valable.
+      </td></tr>
+      <tr><td style="border-top:1px solid #F3E7DC;padding:18px 32px 24px;font-size:12px;line-height:1.6;color:#86725F">
+        <b style="color:#F26A0F">Send a Plote</b> — messagerie confidentielle.<br>
+        Cet e-mail a été envoyé à {{ .Email }}.
+      </td></tr>
+    </table>
+  </td></tr>
+</table>
+</body>
+</html>

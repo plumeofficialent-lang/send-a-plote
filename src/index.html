@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src https://ackxkexybnfqajxahnnq.supabase.co wss://ackxkexybnfqajxahnnq.supabase.co">
+<title>Send a Plote</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ================= AUTH ================= -->
+<section id="auth" class="hidden">
+  <aside class="hero">
+    <div class="hero-brand"><img src="icon.svg" alt=""><span>Send a Plote</span></div>
+    <svg class="hero-path" viewBox="0 0 600 600" aria-hidden="true">
+      <path d="M-20 520 C 120 480, 160 340, 300 330 S 520 220, 560 90" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="4" stroke-linecap="round" stroke-dasharray="2 18"/>
+    </svg>
+    <svg class="hero-plane" viewBox="0 0 512 512" aria-hidden="true">
+      <path d="M412 104 L 92 236 L 206 276 Z" fill="#FFFFFF"/>
+      <path d="M412 104 L 206 276 L 236 400 Z" fill="#FFF1E4"/>
+      <path d="M412 104 L 206 276 L 262 312 Z" fill="#FFD6B0"/>
+      <path d="M206 276 L 236 400 L 262 312 Z" fill="#B84302" fill-opacity=".35"/>
+    </svg>
+    <div class="hero-text">
+      <h2>Des messages qui décollent.<br>Et qui disparaissent.</h2>
+      <ul>
+        <li data-icon="lock">Seuls toi et ton destinataire lisez une plote</li>
+        <li data-icon="timer">Chaque plote s'autodétruit après 14 jours</li>
+        <li data-icon="shield">Pas de pub, pas de traceur, données minimales</li>
+      </ul>
+    </div>
+  </aside>
+
+  <div class="auth-side">
+    <div class="card">
+      <form id="f-login">
+        <h1>Bon retour</h1>
+        <p class="sub">Connecte-toi pour voir tes plotes.</p>
+        <div class="msg err hidden" data-err></div>
+        <div class="field"><label>Adresse e-mail</label><input name="email" type="email" required autocomplete="email"></div>
+        <div class="field"><label>Mot de passe</label><input name="password" type="password" required autocomplete="current-password"></div>
+        <button class="btn wide">Se connecter</button>
+        <div class="auth-links">
+          <a class="link" data-go="forgot">Mot de passe oublié ?</a>
+          <span>Pas de compte ? <a class="link" data-go="signup">Crée-le</a></span>
+        </div>
+      </form>
+
+      <form id="f-signup" class="hidden">
+        <h1>Embarquement</h1>
+        <p class="sub">Crée ton adresse Send a Plote en 30 secondes.</p>
+        <div class="msg err hidden" data-err></div>
+        <div class="row2">
+          <div class="field"><label>Prénom</label><input name="first" required maxlength="30" autocomplete="given-name"></div>
+          <div class="field"><label>Nom <i>(facultatif)</i></label><input name="last" maxlength="30" autocomplete="family-name"></div>
+        </div>
+        <div class="field">
+          <label>Ton adresse plote</label>
+          <div class="suffix"><input name="username" required minlength="3" maxlength="30" pattern="[a-z0-9][a-z0-9._]{2,29}" placeholder="pseudo" autocomplete="username"><span>@sendaplote</span></div>
+          <span class="hint" id="u-hint">3 à 30 caractères : minuscules, chiffres, point, tiret bas.</span>
+        </div>
+        <div class="field"><label>E-mail de vérification</label><input name="email" type="email" required autocomplete="email">
+          <span class="hint">Sert uniquement à vérifier ton compte et à récupérer ton mot de passe.</span></div>
+        <div class="row2">
+          <div class="field"><label>Mot de passe</label><input name="password" type="password" required minlength="8" autocomplete="new-password"></div>
+          <div class="field"><label>Confirmer</label><input name="password2" type="password" required minlength="8" autocomplete="new-password"></div>
+        </div>
+        <button class="btn wide">Créer mon compte</button>
+        <div class="auth-links"><span>Déjà inscrit ? <a class="link" data-go="login">Se connecter</a></span></div>
+      </form>
+
+      <form id="f-check" class="hidden">
+        <h1>Vérifie tes e-mails</h1>
+        <p class="sub">On a envoyé un code à <b id="check-email"></b>.</p>
+        <div class="msg err hidden" data-err></div>
+        <div class="field"><label>Code de vérification</label><input name="code" class="code" required inputmode="numeric" autocomplete="one-time-code" maxlength="10"></div>
+        <button class="btn wide">Activer mon compte</button>
+        <div class="auth-links">
+          <a class="link" id="resend">Renvoyer le code</a>
+          <a class="link" data-go="login">Retour</a>
+        </div>
+      </form>
+
+      <form id="f-forgot" class="hidden">
+        <h1>Mot de passe oublié</h1>
+        <p class="sub">On t'envoie un code pour en choisir un nouveau.</p>
+        <div class="msg hidden" data-err></div>
+        <div class="field"><label>Adresse e-mail</label><input name="email" type="email" required></div>
+        <div id="forgot-step2" class="hidden">
+          <div class="field"><label>Code reçu par e-mail</label><input name="code" class="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10"></div>
+          <div class="field"><label>Nouveau mot de passe</label><input name="password" type="password" minlength="8" autocomplete="new-password"></div>
+        </div>
+        <button class="btn wide" id="forgot-btn">Envoyer le code</button>
+        <div class="auth-links"><a class="link" data-go="login">Retour à la connexion</a></div>
+      </form>
+    </div>
+  </div>
+</section>
+
+<!-- ================= APP ================= -->
+<section id="app" class="hidden">
+  <!-- Rail -->
+  <aside class="rail">
+    <img class="rail-logo" src="icon.svg" alt="Send a Plote">
+    <button class="fab" id="new-plote" title="Nouvelle plote" data-icon="pen"></button>
+    <nav class="rail-nav">
+      <button class="dest active" data-folder="inbox" data-icon="arrivals"><span>Arrivées</span><b class="pip" id="c-inbox"></b></button>
+      <button class="dest" data-folder="sent" data-icon="departures"><span>Départs</span></button>
+      <button class="dest" data-folder="starred" data-icon="pin"><span>Épinglées</span></button>
+      <button class="dest" data-folder="trash" data-icon="trash"><span>Corbeille</span></button>
+    </nav>
+    <button class="me" id="avatar" title="Mon compte"></button>
+  </aside>
+
+  <div class="pop hidden" id="menu">
+    <div class="pop-head"><div class="me big" id="me-av"></div><div><div class="who" id="me-name"></div><div class="addr" id="me-addr"></div></div></div>
+    <button id="copy-addr" data-icon="copy">Copier mon adresse</button>
+    <button id="logout" data-icon="logout">Se déconnecter</button>
+    <button id="del-account" class="danger" data-icon="userx">Supprimer mon compte</button>
+    <div class="pop-foot" id="version"></div>
+  </div>
+
+  <!-- Liste -->
+  <section class="board">
+    <header class="board-head">
+      <div>
+        <h1 id="folder-title">Arrivées</h1>
+        <p id="folder-sub"></p>
+      </div>
+      <button class="round" id="refresh" title="Actualiser" data-icon="refresh"></button>
+    </header>
+    <label class="find" data-icon="search"><input id="search" placeholder="Rechercher une plote, une personne…"></label>
+    <div class="cards" id="list"></div>
+  </section>
+
+  <!-- Lecture -->
+  <section class="view" id="view">
+    <div class="view-empty" id="view-empty">
+      <svg viewBox="0 0 400 220" aria-hidden="true">
+        <path d="M20 190 C 110 180, 140 90, 230 96 S 340 60, 370 30" fill="none" stroke="#F26A0F" stroke-opacity=".35" stroke-width="3" stroke-linecap="round" stroke-dasharray="2 12"/>
+        <g transform="translate(330 8) scale(.13)">
+          <path d="M412 104 L 92 236 L 206 276 Z" fill="#F26A0F"/>
+          <path d="M412 104 L 206 276 L 236 400 Z" fill="#FF9A3C"/>
+          <path d="M412 104 L 206 276 L 262 312 Z" fill="#C2410C"/>
+        </g>
+      </svg>
+      <h2>Aucune plote ouverte</h2>
+      <p>Choisis une plote dans la liste, ou fais-en décoller une nouvelle.</p>
+      <button class="btn" id="empty-new" data-icon="pen">Nouvelle plote</button>
+    </div>
+    <div class="view-body hidden" id="reader"></div>
+  </section>
+</section>
+
+<!-- Écrire -->
+<div class="sheet-wrap hidden" id="compose">
+  <div class="sheet" id="sheet">
+    <div class="sheet-head">
+      <span class="sheet-tag" data-icon="pen">Nouvelle plote</span>
+      <button class="round" id="c-close" aria-label="Fermer" data-icon="x"></button>
+    </div>
+    <div class="sheet-line"><label for="c-to">À</label><input id="c-to" placeholder="pseudo@sendaplote" autocomplete="off"></div>
+    <div class="sheet-line"><label for="c-subject">Objet</label><input id="c-subject" maxlength="200"></div>
+    <textarea id="c-body" maxlength="20000" placeholder="Écris ta plote…"></textarea>
+    <div class="sheet-foot">
+      <span class="hint" data-icon="timer">S'autodétruit dans 14 jours</span>
+      <button class="btn" id="c-send" data-icon="send">Faire décoller</button>
+    </div>
+  </div>
+</div>
+
+<!-- Mise à jour -->
+<div class="update hidden" id="update">
+  <div data-icon="download"><b>Mise à jour prête</b><span id="update-txt"></span></div>
+  <button class="btn small" id="update-btn">Redémarrer</button>
+</div>
+
+<div class="toast hidden" id="toast"></div>
+
+<script src="supabase.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
