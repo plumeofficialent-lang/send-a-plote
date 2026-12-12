@@ -91,6 +91,29 @@ svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .pop .danger{color:var(--red)}
 .pop .danger:hover{background:#FDECEA}
 .pop-foot{font-size:11px;color:var(--mute);text-align:center;padding-top:8px}
+.pop{width:330px;max-height:calc(100vh - 32px);overflow:auto}
+.pop-t{font-size:11px;letter-spacing:1.5px;font-weight:800;color:var(--o);text-transform:uppercase;padding:2px 10px 8px}
+.pop-sep{height:1px;background:var(--line);margin:8px 0}
+.pop kbd{margin-left:auto;font:600 11px "Segoe UI",sans-serif;color:var(--mute);background:var(--o-soft);padding:2px 6px;border-radius:6px}
+#accounts{display:flex;flex-direction:column;gap:2px;margin-bottom:4px}
+.acc{display:flex;align-items:center;gap:12px;width:100%;padding:8px 10px;border-radius:14px;cursor:pointer;text-align:left;transition:.15s}
+.acc:hover{background:var(--o-soft)}
+.acc.cur{background:var(--o-soft);cursor:default}
+.av.sm{width:38px;height:38px;border-radius:12px;font-size:13px;flex:none}
+.acc-txt{display:flex;flex-direction:column;min-width:0;flex:1}
+.acc-txt b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.acc-txt small{font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.acc.cur small{color:var(--o)}
+.acc-check{color:var(--o);display:grid;place-items:center}
+.acc > svg.i{color:var(--mute)}
+.round.sm{width:32px;height:32px;border-radius:10px}
+.round.sm svg.i{width:16px;height:16px}
+.acc .round.sm{opacity:0}
+.acc:hover .round.sm{opacity:1}
+.saved{margin-bottom:28px;padding-bottom:22px;border-bottom:1px solid var(--line)}
+.saved-t{font-size:11px;letter-spacing:1.5px;font-weight:800;color:var(--o);text-transform:uppercase;margin:0 0 8px 4px}
+.saved .acc{border:1.5px solid var(--line);margin-bottom:6px;background:#fff}
+.saved .acc:hover{border-color:var(--o);background:var(--o-soft)}
 
 /* Liste */
 .board{background:var(--paper);display:flex;flex-direction:column;min-width:0;border-right:1px solid var(--line)}

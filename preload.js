@@ -5,4 +5,5 @@ contextBridge.exposeInMainWorld('sap', {
   version: () => ipcRenderer.invoke('app:version'),
   onUpdate: (cb) => ipcRenderer.on('update:ready', (_e, info) => cb(info)),
   installUpdate: () => ipcRenderer.send('update:install'),
+  newWindow: (accountId) => ipcRenderer.send('window:new', accountId || null),
 });

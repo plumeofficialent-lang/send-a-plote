@@ -5,7 +5,45 @@ const SUPABASE_KEY = 'sb_publishable_67zAEO4kuHqZT5sOfleTuw_R_Qb2EzT';
 const DOMAIN = 'sendaplote';
 const TTL_DAYS = 14;
 
-const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+/* ---------- Comptes multiples ----------
+   Chaque compte garde sa propre session (clé de stockage séparée).
+   Chaque fenêtre affiche un compte (mémorisé dans sessionStorage, propre à la fenêtre). */
+const ACC_KEY = 'sap.accounts';
+const authKey = id => 'sap-auth-' + id;
+const getAccounts = () => { try { return JSON.parse(localStorage.getItem(ACC_KEY)) || []; } catch { return []; } };
+const saveAccounts = list => localStorage.setItem(ACC_KEY, JSON.stringify(list));
+const hasAccount = id => getAccounts().some(a => a.id === id);
+
+const params = new URLSearchParams(location.search);
+if (params.has('account')) { sessionStorage.setItem('sap.current', params.get('account')); history.replaceState(null, '', location.pathname); }
+let slot = sessionStorage.getItem('sap.current') || localStorage.getItem('sap.last') || getAccounts()[0]?.id || 'new';
+if (slot !== 'new' && !hasAccount(slot) && !localStorage.getItem(authKey(slot))) slot = getAccounts()[0]?.id || 'new';
+sessionStorage.setItem('sap.current', slot);
+
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { storageKey: authKey(slot) } });
+
+function switchTo(id) { sessionStorage.setItem('sap.current', id); location.reload(); }
+function addAccount() { if (slot !== 'new') sessionStorage.setItem('sap.prev', slot); localStorage.removeItem(authKey('new')); switchTo('new'); }
+function newWindow(id) {
+  if (window.sap?.newWindow) window.sap.newWindow(id);
+  else window.open(location.pathname + (id ? '?account=' + encodeURIComponent(id) : ''), '_blank');
+}
+// Une session ouverte dans l'emplacement « nouveau compte » (ou dans le mauvais compte) est rangée sous son propre compte
+function adopt(userId) {
+  const raw = localStorage.getItem(authKey(slot));
+  if (raw) localStorage.setItem(authKey(userId), raw);
+  sb.auth.stopAutoRefresh();
+  localStorage.removeItem(authKey(slot));
+  sessionStorage.removeItem('sap.prev');
+  switchTo(userId);
+}
+// Retirer un compte de cet appareil
+async function forget(id) {
+  saveAccounts(getAccounts().filter(a => a.id !== id));
+  localStorage.removeItem(authKey(id));
+  if (localStorage.getItem('sap.last') === id) localStorage.removeItem('sap.last');
+  switchTo(getAccounts()[0]?.id || 'new');
+}
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
@@ -38,6 +76,10 @@ const ICONS = {
   info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
   copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',
   download: '<path d="M12 3v12M7 10l5 5 5-5M4 21h16"/>',
+  window: '<rect x="3" y="5" width="14" height="12" rx="2"/><path d="M7 5V4a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-3"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  userplus: '<circle cx="9" cy="8" r="4"/><path d="M3 21v-1a6 6 0 0 1 12 0v1M19 8v6M16 11h6"/>',
+  chev: '<path d="m9 6 6 6-6 6"/>',
   calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
   inboxEmpty: '<path d="M3 13h5l1.5 3h5L16 13h5"/><path d="M5.5 5h13L21 13v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-5z"/>',
 };
@@ -188,7 +230,8 @@ $('#f-forgot').addEventListener('submit', async e => {
   busyAuth = false;
   if (e2) return showErr(f, frErr(e2));
   f.reset(); toast('Mot de passe mis à jour', 'check');
-  const { data } = await sb.auth.getSession(); if (data.session) { me = data.session.user; startApp(); }
+  const { data } = await sb.auth.getSession();
+  if (data.session) { if (data.session.user.id !== slot) { leaving = true; adopt(data.session.user.id); } else { me = data.session.user; startApp(); } }
 });
 
 /* ---------- Application ---------- */
@@ -196,10 +239,16 @@ async function startApp() {
   const { data: p, error } = await sb.from('profiles').select('*').eq('id', me.id).maybeSingle();
   if (error || !p) { await sb.auth.signOut(); return; }
   profile = p;
+  // Enregistrer ce compte sur l'appareil
+  const list = getAccounts().filter(a => a.id !== me.id);
+  list.push({ id: me.id, email: me.email, name: profile.display_name, username: profile.username });
+  saveAccounts(list);
+  localStorage.setItem('sap.last', me.id);
   $('#auth').classList.add('hidden'); $('#app').classList.remove('hidden');
-  for (const a of [$('#avatar'), $('#me-av')]) a.textContent = initials(profile.display_name);
-  $('#me-name').textContent = profile.display_name;
-  $('#me-addr').textContent = addr(profile.username);
+  $('#avatar').textContent = initials(profile.display_name);
+  $('#avatar').style.background = avColor(profile.display_name);
+  $('#avatar').style.color = '#fff';
+  renderMenu();
   await load();
   if (channel) sb.removeChannel(channel);
   channel = sb.channel('plotes-' + me.id)
@@ -255,7 +304,7 @@ function render() {
   });
   const unread = plotes.filter(p => { const m = mine(p); return m.inInbox && m.unread; }).length;
   $('#c-inbox').textContent = unread ? (unread > 99 ? '99+' : unread) : '';
-  document.title = unread ? `(${unread}) Send a Plote` : 'Send a Plote';
+  document.title = (unread ? `(${unread}) ` : '') + `Send a Plote — ${addr(profile.username)}`;
   $('#folder-title').textContent = FOLDERS[folder].title;
   $('#folder-sub').textContent = folder === 'inbox'
     ? (unread ? `${unread} nouvelle${unread > 1 ? 's' : ''} plote${unread > 1 ? 's' : ''}` : 'Tout est lu')
@@ -395,14 +444,45 @@ $('#c-send').onclick = async () => {
 /* ---------- Compte ---------- */
 $('#avatar').onclick = e => { e.stopPropagation(); $('#menu').classList.toggle('hidden'); };
 document.addEventListener('click', e => { if (!$('#menu').contains(e.target)) $('#menu').classList.add('hidden'); });
+function renderMenu() {
+  const accounts = getAccounts();
+  const cur = accounts.find(a => a.id === me.id);
+  const others = accounts.filter(a => a.id !== me.id).sort((a, b) => a.name.localeCompare(b.name));
+  const row = (a, current) => el('div', { class: 'acc' + (current ? ' cur' : ''), onclick: current ? null : () => switchTo(a.id), title: current ? '' : `Passer sur ${addr(a.username)}` },
+    el('span', { class: 'av sm', style: `background:${avColor(a.name)}` }, initials(a.name)),
+    el('span', { class: 'acc-txt' }, el('b', {}, a.name), el('small', {}, addr(a.username))),
+    current ? el('span', { class: 'acc-check' }, icon('check'))
+            : el('button', { class: 'round sm', title: 'Ouvrir dans une nouvelle fenêtre', onclick: e => { e.stopPropagation(); $('#menu').classList.add('hidden'); newWindow(a.id); } }, icon('window')));
+  $('#accounts').replaceChildren(row(cur, true), ...others.map(a => row(a, false)));
+}
+$('#add-account').onclick = addAccount;
+$('#new-window').onclick = () => { $('#menu').classList.add('hidden'); newWindow(me.id); };
 $('#copy-addr').onclick = async () => { await navigator.clipboard.writeText(addr(profile.username)); toast('Adresse copiée', 'copy'); };
-$('#logout').onclick = () => sb.auth.signOut();
+$('#logout').onclick = async () => {
+  leaving = true;
+  await sb.auth.signOut({ scope: 'local' });
+  forget(me.id);
+};
 $('#del-account').onclick = async () => {
-  if (!confirm('Supprimer définitivement ton compte et toutes tes plotes ? Cette action est irréversible.')) return;
+  if (!confirm(`Supprimer définitivement ${addr(profile.username)} et toutes ses plotes ? Cette action est irréversible.`)) return;
   const { error } = await sb.rpc('delete_my_account');
   if (error) return toast(frErr(error));
-  await sb.auth.signOut(); toast('Compte supprimé');
+  leaving = true;
+  await sb.auth.signOut({ scope: 'local' });
+  forget(me.id);
 };
+// Raccourcis : Ctrl+Maj+N nouvelle fenêtre, Ctrl+1..9 changer de compte
+document.addEventListener('keydown', e => {
+  if (!me || !e.ctrlKey) return;
+  if (e.shiftKey && e.key.toLowerCase() === 'n') { e.preventDefault(); newWindow(me.id); }
+  const n = parseInt(e.key, 10);
+  if (!e.shiftKey && n >= 1 && n <= 9) { const a = getAccounts()[n - 1]; if (a && a.id !== me.id) { e.preventDefault(); switchTo(a.id); } }
+});
+// Garder la liste à jour si une autre fenêtre ajoute ou retire un compte
+window.addEventListener('storage', e => {
+  if (e.key !== ACC_KEY) return;
+  if (me) { if (!hasAccount(me.id)) location.reload(); else renderMenu(); } else renderSaved();
+});
 
 /* ---------- Mises à jour (appli Windows) ---------- */
 if (window.sap) {
@@ -415,10 +495,33 @@ if (window.sap) {
 }
 
 /* ---------- Session ---------- */
+let leaving = false;
 sb.auth.onAuthStateChange((event, session) => {
-  if (busyAuth) return;
+  if (busyAuth || leaving) return;
   const u = session?.user || null;
+  if (u && u.id !== slot) { leaving = true; return setTimeout(() => adopt(u.id), 0); }
   if (u && (!me || me.id !== u.id)) { me = u; setTimeout(startApp, 0); }
-  if (!u) { me = null; profile = null; plotes = []; currentId = null; if (channel) { sb.removeChannel(channel); channel = null; } go('login'); }
+  if (!u) {
+    me = null; profile = null; plotes = []; currentId = null;
+    if (channel) { sb.removeChannel(channel); channel = null; }
+    go('login'); renderSaved();
+    const acc = getAccounts().find(a => a.id === slot);
+    if (acc) { // session expirée pour un compte connu
+      $('#f-login').email.value = acc.email;
+      showErr($('#f-login'), `La session de ${addr(acc.username)} a expiré. Reconnecte-toi.`);
+    }
+  }
 });
+
+/* Comptes enregistrés sur l'écran de connexion */
+function renderSaved() {
+  const others = getAccounts().filter(a => a.id !== slot);
+  const box = $('#saved');
+  box.classList.toggle('hidden', !others.length);
+  box.replaceChildren(el('div', { class: 'saved-t' }, 'Comptes sur cet appareil'),
+    ...others.map(a => el('button', { class: 'acc', type: 'button', onclick: () => switchTo(a.id) },
+      el('span', { class: 'av sm', style: `background:${avColor(a.name)}` }, initials(a.name)),
+      el('span', { class: 'acc-txt' }, el('b', {}, a.name), el('small', {}, addr(a.username))),
+      icon('chev'))));
+}
 })();

@@ -36,6 +36,7 @@
 
   <div class="auth-side">
     <div class="card">
+      <div class="saved hidden" id="saved"></div>
       <form id="f-login">
         <h1>Bon retour</h1>
         <p class="sub">Connecte-toi pour voir tes plotes.</p>
@@ -116,10 +117,14 @@
   </aside>
 
   <div class="pop hidden" id="menu">
-    <div class="pop-head"><div class="me big" id="me-av"></div><div><div class="who" id="me-name"></div><div class="addr" id="me-addr"></div></div></div>
+    <div class="pop-t">Mes comptes</div>
+    <div id="accounts"></div>
+    <button id="add-account" data-icon="userplus">Ajouter un compte</button>
+    <button id="new-window" data-icon="window">Nouvelle fenêtre <kbd>Ctrl+Maj+N</kbd></button>
+    <div class="pop-sep"></div>
     <button id="copy-addr" data-icon="copy">Copier mon adresse</button>
-    <button id="logout" data-icon="logout">Se déconnecter</button>
-    <button id="del-account" class="danger" data-icon="userx">Supprimer mon compte</button>
+    <button id="logout" data-icon="logout">Déconnecter ce compte</button>
+    <button id="del-account" class="danger" data-icon="userx">Supprimer ce compte</button>
     <div class="pop-foot" id="version"></div>
   </div>
 
